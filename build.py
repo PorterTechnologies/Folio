@@ -67,7 +67,8 @@ def plugin_version() -> str:
 
 
 def render(api: str, ajax: str, login: str) -> str:
-    styles = (APP / 'styles.css').read_text(encoding='utf-8')
+    # Porter Tech theme kit first (app/pt-theme.css, a copy of PorterTechnologies/vibecoded theme/), then Folio's own styles.
+    styles = (APP / 'pt-theme.css').read_text(encoding='utf-8') + (APP / 'styles.css').read_text(encoding='utf-8')
     js = script()
     if '</script' in js.lower():
         sys.exit('build: app/js contains "</script"; split it, e.g. "<\\/script"')

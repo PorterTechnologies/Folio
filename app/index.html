@@ -9,8 +9,8 @@
 <!--@CONFIG-->
 <title>Folio · your reading shelves</title>
 <meta name="description" content="Track what you want to read, what you're reading and what you thought of it. Half-star ratings, short reviews, no ads and no tracking.">
-<meta name="theme-color" content="#0f1115">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0a84f'/%3E%3Cpath d='M8 7h5v18H8zM14 7h4v18h-4z' fill='%2314110b'/%3E%3Cpath d='m19.5 8 3.9-1 4.4 17.4-3.9 1z' fill='%2314110b'/%3E%3C/svg%3E">
 <style>
 /*@STYLES*/
@@ -18,16 +18,18 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top"><div class="wrap topin">
+<header class="top pt-bar"><div class="wrap topin">
+ <a class="pt-home" href="/vibecoded/" aria-label="All Porter Tech apps"><span class="pt-mark" aria-hidden="true"></span></a>
  <a class="brand" href="#/"><i aria-hidden="true"></i>Folio</a>
  <nav class="nav" id="nav" aria-label="Folio"></nav>
+ <button type="button" class="pt-toggle" data-pt-toggle data-next="light" aria-label="Switch to light theme" title="Switch to light theme"><svg class="pt-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg><svg class="pt-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg></button>
 </div></header>
 <main class="wrap" id="main" tabindex="-1">
  <p class="loading" id="boot">Opening your shelves…</p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer class="foot wrap">
- <p>Folio by <a href="/" rel="noopener">Porter Tech</a>. Book data and covers from <a href="https://openlibrary.org/" rel="noopener noreferrer" target="_blank">Open Library</a>. No ads, no tracking. <a href="https://github.com/PorterTechnologies/Folio" rel="noopener noreferrer" target="_blank">Source (AGPL-3.0)</a></p>
+ <p>Folio by <a href="/" rel="noopener">Porter Tech</a> · <a href="/vibecoded/">More Porter Tech apps</a>. Book data and covers from <a href="https://openlibrary.org/" rel="noopener noreferrer" target="_blank">Open Library</a>. No ads, no tracking. <a href="https://github.com/PorterTechnologies/Folio" rel="noopener noreferrer" target="_blank">Source (AGPL-3.0)</a></p>
 </footer>
 <script>
 /*@SCRIPT*/

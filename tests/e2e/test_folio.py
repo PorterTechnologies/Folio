@@ -240,3 +240,63 @@ def test_csp_blocks_injected_script(browser, site):
     assert page.evaluate('window.__pwned') is None
     assert violations
     ctx.close()
+
+
+# ---------- Porter Tech theme: light/dark toggle in the black-and-gold brand bar ----------
+
+THEME_BG = {'dark': 'rgb(11, 13, 11)', 'light': 'rgb(245, 243, 236)'}   # --pt-bg in each theme
+TOGGLE = '[data-pt-toggle]'
+
+
+def _page_bg(page):
+    return page.evaluate('getComputedStyle(document.documentElement).backgroundColor')
+
+
+def _theme_page(browser, base, size, scheme):
+    w, h = VIEWPORTS[size]
+    ctx = browser.new_context(viewport={'width': w, 'height': h}, color_scheme=scheme)
+    page = ctx.new_page()
+    watch = Watch(page, base)
+    page.goto(f'{base}/vibecoded/Folio/')
+    expect(page.get_by_role('heading', name='Your reading, on your shelves.')).to_be_visible()
+    return ctx, page, watch
+
+
+def _shot(page, name):
+    d = os.environ.get('SHOTS_DIR')
+    if d:
+        Path(d).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(d) / f'folio-{name}.png'))
+
+
+def test_theme_follows_the_system_until_toggled_and_remembers(browser, site, viewport):
+    ctx, page, watch = _theme_page(browser, site, viewport, 'light')
+    assert _page_bg(page) == THEME_BG['light']
+    assert page.get_attribute(TOGGLE, 'aria-label') == 'Switch to dark theme'
+    _shot(page, f'light-{viewport}')
+    page.click(TOGGLE)
+    page.wait_for_timeout(350)
+    assert _page_bg(page) == THEME_BG['dark']
+    assert page.evaluate("localStorage.getItem('pt-theme')") == 'dark'
+    _shot(page, f'dark-{viewport}')
+    page.reload()
+    expect(page.get_by_role('heading', name='Your reading, on your shelves.')).to_be_visible()
+    assert _page_bg(page) == THEME_BG['dark'], 'the saved choice must beat the system setting after a reload'
+    page.focus(TOGGLE)
+    page.keyboard.press('Enter')
+    page.wait_for_timeout(350)
+    assert _page_bg(page) == THEME_BG['light']
+    watch.check()
+    ctx.close()
+
+
+def test_brand_bar_stays_black_and_links_to_the_app_directory(browser, site, viewport):
+    ctx, page, watch = _theme_page(browser, site, viewport, 'light')
+    bar = page.evaluate("getComputedStyle(document.querySelector('.pt-bar')).backgroundColor")
+    assert bar == 'rgb(14, 14, 14)'
+    assert page.get_attribute('.pt-bar .pt-home', 'href') == '/vibecoded/'
+    box = page.locator(TOGGLE).bounding_box()
+    assert box['width'] >= 44 and box['height'] >= 44
+    assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
+    watch.check()
+    ctx.close()
