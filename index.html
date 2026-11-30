@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Folio · Copyright (C) 2026 Porter Tech LLC · AGPL-3.0-or-later · source: https://github.com/PorterTechnologies/Folio --><!-- build bf9ed9e2656f · plugin 0.1.0 -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jJShyhZQ6xFwBiezzuDIyUCGlDwaig/4zIPDUIrJ6dE='; style-src 'sha256-+zTNqFI0rrlpzYjHu9RZfSEFqvy8JXFzHJn/0DsJHbA='; img-src data: https://covers.openlibrary.org https://archive.org https://*.archive.org; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="folio-api" content="/wp-json/folio/v1">
+<meta name="folio-ajax" content="/wp-admin/admin-ajax.php">
+<meta name="folio-login" content="/wp-login.php">
+<title>Folio · your reading shelves</title>
+<meta name="description" content="Track what you want to read, what you're reading and what you thought of it. Half-star ratings, short reviews, no ads and no tracking.">
+<meta name="theme-color" content="#0f1115">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0a84f'/%3E%3Cpath d='M8 7h5v18H8zM14 7h4v18h-4z' fill='%2314110b'/%3E%3Cpath d='m19.5 8 3.9-1 4.4 17.4-3.9 1z' fill='%2314110b'/%3E%3C/svg%3E">
+<style>
+/* Folio · Copyright (C) 2026 Porter Tech LLC · SPDX-License-Identifier: AGPL-3.0-or-later */
+:root{
+ --bg:#0f1115;--surface:#171a21;--raised:#1e222b;--line:#2a303c;--text:#e8eaef;--muted:#9aa3b2;
+ --accent:#e0a84f;--accent-ink:#14110b;--good:#6fcf97;--bad:#ff7a7a;--focus:#8ab4ff;
+ --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+ --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --r:10px;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--text);font:16px/1.5 var(--sans);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--accent)}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wrap{width:100%;max-width:1040px;margin:0 auto;padding:0 16px}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-ink);padding:8px 12px;z-index:10}
+.skip:focus{left:8px}
+.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.topin{display:flex;align-items:center;gap:16px;min-height:56px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font:600 22px/1 var(--serif);color:var(--text);text-decoration:none;letter-spacing:.3px}
+.brand i{width:22px;height:22px;border-radius:5px;background:var(--accent);display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;left:5px;top:4px;width:3px;height:14px;background:var(--accent-ink);box-shadow:5px 0 0 var(--accent-ink),10px 0 0 var(--accent-ink)}
+.nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav a{color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:8px;font-weight:500}
+.nav a:hover{color:var(--text);background:var(--raised)}
+.nav a[aria-current=page]{color:var(--text);background:var(--raised)}
+main{flex:1;padding-top:24px;padding-bottom:40px}
+main:focus,main:focus-visible{outline:none}
+.card>a,.book>a{text-decoration:none}
+.loading,.empty{color:var(--muted)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2;margin:0 0 12px}
+h1{font-size:30px}h2{font-size:22px}h3{font-size:18px}
+.lead{max-width:640px}
+.lead p{color:var(--muted);font-size:18px}
+.lead ul{color:var(--muted);padding-left:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--text);font:500 15px/1 var(--sans);cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--bad)}
+.btn:disabled{opacity:.55;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;padding:0;list-style:none}
+.tabs a{display:block;padding:8px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-decoration:none;font-size:14px}
+.tabs a[aria-current=page]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.tabs b{font-weight:600;margin-left:4px}
+.searchbar{display:flex;gap:8px;margin:0 0 20px}
+input[type=search],input[type=text],input[type=date],textarea,select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:15px/1.4 var(--sans);width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--focus);outline:none}
+textarea{min-height:120px;resize:vertical}
+label{display:block;font-size:14px;color:var(--muted);margin:0 0 6px}
+.field{margin:0 0 16px}
+.check{display:flex;gap:8px;align-items:center;color:var(--text);font-size:15px}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.list{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.card{display:grid;grid-template-columns:64px 1fr;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.cover{width:64px;height:96px;border-radius:4px;background:var(--raised);object-fit:cover;display:flex;align-items:center;justify-content:center;font:600 20px/1 var(--serif);color:var(--muted);overflow:hidden}
+.cover.big{width:140px;height:210px;font-size:40px}
+.card h3{margin:0 0 2px;font-size:17px}
+.card h3 a{color:var(--text);text-decoration:none}
+.card h3 a:hover{text-decoration:underline}
+.by{color:var(--muted);font-size:14px;margin:0 0 6px}
+.stars{color:var(--accent);letter-spacing:1px;font-size:15px}
+.meta{color:var(--muted);font-size:13px}
+.snip{margin:6px 0 0;font-size:14px;color:var(--text);white-space:pre-line;overflow-wrap:anywhere}
+.card .row{margin-top:8px}
+.card select{width:auto;padding:6px 8px;font-size:14px}
+.pill{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted)}
+.book{display:grid;grid-template-columns:140px 1fr;gap:24px;margin-bottom:28px}
+.book .stats{color:var(--muted);margin:8px 0 0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 24px}
+.shelfpick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;border:0;padding:0}
+.shelfpick legend{font-size:14px;color:var(--muted);margin-bottom:6px;padding:0}
+.shelfpick label{margin:0;cursor:pointer}
+.shelfpick input{position:absolute;opacity:0;pointer-events:none}
+.shelfpick span{display:inline-block;padding:8px 12px;border-radius:999px;border:1px solid var(--line);color:var(--text);font-size:14px}
+.shelfpick input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.shelfpick input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+.rate{display:flex;align-items:center;gap:12px}
+.rate input{flex:1;max-width:260px;accent-color:var(--accent)}
+.rate output{min-width:110px;color:var(--accent)}
+.counter{float:right;font-size:12px;color:var(--muted)}
+.counter.over{color:var(--bad)}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.review{border-top:1px solid var(--line);padding:14px 0}
+.review:first-child{border-top:0}
+.review p{margin:6px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.spoiler{filter:blur(6px);user-select:none}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--raised);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:8px;max-width:90vw;transition:transform .2s;z-index:20}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.toast.err{border-color:var(--bad)}
+.foot{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px;padding-bottom:24px}
+.foot a{color:var(--muted)}
+.err{color:var(--bad)}
+.more{margin-top:16px}
+@media (max-width:600px){
+ h1{font-size:25px}
+ .book{grid-template-columns:96px 1fr;gap:14px}
+ .cover.big{width:96px;height:144px;font-size:28px}
+ .dates{grid-template-columns:1fr}
+ .nav a{padding:8px 7px}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap topin">
+ <a class="brand" href="#/"><i aria-hidden="true"></i>Folio</a>
+ <nav class="nav" id="nav" aria-label="Folio"></nav>
+</div></header>
+<main class="wrap" id="main" tabindex="-1">
+ <p class="loading" id="boot">Opening your shelves…</p>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<footer class="foot wrap">
+ <p>Folio by <a href="/" rel="noopener">Porter Tech</a>. Book data and covers from <a href="https://openlibrary.org/" rel="noopener noreferrer" target="_blank">Open Library</a>. No ads, no tracking. <a href="https://github.com/PorterTechnologies/Folio" rel="noopener noreferrer" target="_blank">Source (AGPL-3.0)</a></p>
+</footer>
+<script>
+(()=>{'use strict';
+// Folio · Copyright (C) 2026 Porter Tech LLC · SPDX-License-Identifier: AGPL-3.0-or-later
+// Core: config, DOM helpers, API client, formatting. Every piece of user or book text goes
+// into the page through textContent, never innerHTML.
+
+const meta = (name) => (document.querySelector(`meta[name="${name}"]`) || {}).content || '';
+const CFG = {
+  api: meta('folio-api') || '/wp-json/folio/v1',
+  ajax: meta('folio-ajax') || '/wp-admin/admin-ajax.php',
+  login: meta('folio-login') || '/wp-login.php',
+};
+const SHELVES = [
+  ['want', 'Want to read'],
+  ['reading', 'Reading'],
+  ['read', 'Read'],
+  ['dnf', 'Did not finish'],
+];
+const SHELF_NAME = Object.fromEntries(SHELVES);
+const REVIEW_MAX = 2000;
+
+const state = { me: null, nonce: '', route: null };
+
+/** el('a', {class:'x', href:'#', on:{click(){}}}, 'text', child) */
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k === 'on') for (const [ev, fn] of Object.entries(v)) n.addEventListener(ev, fn);
+    else if (k in n && typeof v !== 'string') n[k] = v;
+    else n.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return n;
+}
+
+const $main = () => document.getElementById('main');
+function mount(...nodes) {
+  const m = $main();
+  m.replaceChildren(...nodes.flat().filter(Boolean));
+}
+
+let toastTimer = 0;
+function toast(msg, isErr) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast on' + (isErr ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, isErr ? 6000 : 2600);
+}
+
+class ApiError extends Error {
+  constructor(status, code, message, params) {
+    super(message || 'Something went wrong.');
+    this.status = status;
+    this.code = code || '';
+    this.params = params || {};
+  }
+}
+
+/** Ask WordPress for a REST nonce. Answers only for a signed-in browser. */
+async function fetchNonce() {
+  try {
+    const r = await fetch(`${CFG.ajax}?action=rest-nonce`, { credentials: 'same-origin', cache: 'no-store' });
+    const t = (await r.text()).trim();
+    state.nonce = r.ok && /^[a-f0-9]{10}$/.test(t) ? t : '';
+  } catch {
+    state.nonce = '';
+  }
+  return state.nonce;
+}
+
+async function api(method, path, body, retried) {
+  const headers = { Accept: 'application/json' };
+  if (state.nonce) headers['X-WP-Nonce'] = state.nonce;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  let r;
+  try {
+    r = await fetch(CFG.api + path, {
+      method,
+      headers,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, 'network', 'Could not reach PorterTech.llc. Check your connection.');
+  }
+  let data = null;
+  try { data = await r.json(); } catch { /* empty or non-JSON body */ }
+  // Nonces expire after a day; get a fresh one once and retry.
+  if (r.status === 403 && data && data.code === 'rest_cookie_invalid_nonce' && !retried) {
+    await fetchNonce();
+    return api(method, path, body, true);
+  }
+  if (!r.ok) {
+    const d = data || {};
+    const params = (d.data && d.data.params) || {};
+    const first = Object.values(params)[0];
+    throw new ApiError(r.status, d.code, (typeof first === 'string' && first) || d.message, params);
+  }
+  return data;
+}
+
+function loginUrl() {
+  return `${CFG.login}?redirect_to=${encodeURIComponent(location.href)}`;
+}
+function logoutUrl() {
+  return `${CFG.login}?action=logout&redirect_to=${encodeURIComponent(location.pathname)}`;
+}
+
+/** 1..10 half-stars to "★★★½☆". */
+function stars(r) {
+  if (!r) return '';
+  const full = Math.floor(r / 2);
+  return '★'.repeat(full) + (r % 2 ? '½' : '') + '☆'.repeat(5 - full - (r % 2));
+}
+function starsLabel(r) {
+  return r ? `${r / 2} out of 5 stars` : 'Not rated';
+}
+
+function cover(book, big) {
+  const cls = 'cover' + (big ? ' big' : '');
+  if (book.cover) {
+    return el('img', {
+      class: cls,
+      src: `https://covers.openlibrary.org/b/id/${encodeURIComponent(book.cover)}-${big ? 'L' : 'M'}.jpg`,
+      alt: '',
+      loading: 'lazy',
+      decoding: 'async',
+      referrerPolicy: 'no-referrer',
+      width: big ? 140 : 64,
+      height: big ? 210 : 96,
+    });
+  }
+  const initials = (book.title || '?').split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+  return el('div', { class: cls, 'aria-hidden': 'true', text: initials });
+}
+
+function authors(book) {
+  return (book.authors || []).join(', ') || 'Unknown author';
+}
+
+function bookLink(book) {
+  return `#/book/${book.work}`;
+}
+
+function errorView(err, retry) {
+  return el('div', { class: 'panel' },
+    el('p', { class: 'err', text: err.message }),
+    retry ? el('button', { class: 'btn', type: 'button', text: 'Try again', on: { click: retry } }) : null);
+}
+// CSV export of a reader's shelves. Columns follow Goodreads' export where they overlap,
+// so the file can be opened in a spreadsheet or imported elsewhere.
+
+function csvCell(v) {
+  let s = v === null || v === undefined ? '' : String(v);
+  // Keep spreadsheet apps from running a review that starts with = + - @ as a formula.
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function shelfCsv(entries) {
+  const head = ['Title', 'Author', 'Year Published', 'Open Library ID', 'Shelf', 'My Rating',
+    'My Review', 'Spoiler', 'Date Started', 'Date Read', 'Date Added'];
+  const rows = entries.map((e) => [
+    e.book.title,
+    (e.book.authors || []).join(', '),
+    e.book.year || '',
+    e.book.work,
+    SHELF_NAME[e.shelf] || e.shelf,
+    e.rating ? e.rating / 2 : '',
+    e.review || '',
+    e.spoiler ? 'yes' : '',
+    e.started_on || '',
+    e.finished_on || '',
+    (e.added || '').slice(0, 10),
+  ]);
+  return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+async function downloadCsv(btn) {
+  btn.disabled = true;
+  try {
+    const { entries } = await api('GET', '/shelf');
+    const blob = new Blob(['﻿' + shelfCsv(entries)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = el('a', { href: url, download: `folio-shelves-${new Date().toISOString().slice(0, 10)}.csv` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast(`Exported ${entries.length} book${entries.length === 1 ? '' : 's'}.`);
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+// Views. Each one renders into <main> and owns its own loading and error states.
+
+function setTitle(t) {
+  document.title = t ? `${t} · Folio` : 'Folio · your reading shelves';
+}
+
+function renderNav() {
+  const nav = document.getElementById('nav');
+  const cur = (state.route || {}).name;
+  const link = (href, text, name) => el('a', { href, text, 'aria-current': cur === name ? 'page' : null });
+  if (state.me) {
+    nav.replaceChildren(
+      link('#/shelf/reading', 'Shelves', 'shelf'),
+      link('#/search', 'Search', 'search'),
+      link('#/settings', 'Profile', 'settings'),
+      el('a', { href: logoutUrl(), text: 'Sign out' }));
+  } else {
+    nav.replaceChildren(el('a', { href: loginUrl(), text: 'Sign in' }));
+  }
+}
+
+// ---------- Landing (signed out) ----------
+function viewLanding() {
+  setTitle('');
+  mount(el('section', { class: 'lead' },
+    el('h1', { text: 'Your reading, on your shelves.' }),
+    el('p', { text: 'Folio keeps track of what you want to read, what you’re reading and what you thought of it.' }),
+    el('ul', {},
+      el('li', { text: 'Shelves for want to read, reading, read and did not finish' }),
+      el('li', { text: 'Half-star ratings and short reviews, with spoiler tags' }),
+      el('li', { text: 'Private by default. Share a public profile only if you want to' }),
+      el('li', { text: 'Export everything as a CSV whenever you like' })),
+    el('p', {}, el('a', { class: 'btn primary', href: loginUrl(), text: 'Sign in to start' })),
+    el('p', { class: 'meta', text: 'Folio uses your PorterTech.llc account. No ads, no tracking scripts.' })));
+}
+
+// ---------- Shelves ----------
+async function viewShelf(shelf) {
+  if (!SHELF_NAME[shelf]) shelf = 'reading';
+  setTitle(SHELF_NAME[shelf]);
+  const counts = (state.me && state.me.counts) || {};
+  const tabs = el('ul', { class: 'tabs' }, SHELVES.map(([k, name]) => el('li', {},
+    el('a', { href: `#/shelf/${k}`, 'aria-current': k === shelf ? 'page' : null }, name, el('b', { text: counts[k] || 0 })))));
+  const exportBtn = el('button', { class: 'btn', type: 'button', text: 'Export CSV' });
+  exportBtn.addEventListener('click', () => downloadCsv(exportBtn));
+  const list = el('div', {}, el('p', { class: 'loading', text: 'Loading…' }));
+  mount(el('div', { class: 'row' }, el('h1', { text: 'Your shelves' }), exportBtn), tabs, list);
+
+  try {
+    const { entries } = await api('GET', `/shelf?shelf=${shelf}`);
+    if (!entries.length) {
+      list.replaceChildren(el('p', { class: 'empty' }, 'Nothing here yet. ', el('a', { href: '#/search', text: 'Find a book' }), ' to add.'));
+      return;
+    }
+    list.replaceChildren(el('ul', { class: 'list' }, entries.map((e) => el('li', {}, entryCard(e)))));
+  } catch (e) {
+    list.replaceChildren(errorView(e, () => viewShelf(shelf)));
+  }
+}
+
+function entryCard(e, opts = {}) {
+  const b = e.book;
+  const review = e.review
+    ? (e.spoiler && !opts.own ? spoilerText(e.review, 'snip') : el('p', { class: 'snip', text: e.review.length > 280 ? e.review.slice(0, 280) + '…' : e.review }))
+    : null;
+  return el('article', { class: 'card' },
+    el('a', { href: bookLink(b), 'aria-hidden': 'true', tabindex: '-1' }, cover(b)),
+    el('div', {},
+      el('h3', {}, el('a', { href: bookLink(b), text: b.title })),
+      el('p', { class: 'by', text: authors(b) + (b.year ? ` · ${b.year}` : '') }),
+      el('div', { class: 'row' },
+        opts.showShelf ? el('span', { class: 'pill', text: SHELF_NAME[e.shelf] }) : null,
+        e.rating ? el('span', { class: 'stars', title: starsLabel(e.rating), 'aria-label': starsLabel(e.rating), text: stars(e.rating) }) : null,
+        e.spoiler && e.review && opts.own ? el('span', { class: 'pill', text: 'Spoilers' }) : null),
+      review));
+}
+
+function spoilerText(text, cls) {
+  const p = el('p', { class: `${cls} spoiler`, text, 'aria-hidden': 'true' });
+  const btn = el('button', { class: 'btn', type: 'button', text: 'Show spoiler review' });
+  btn.addEventListener('click', () => { p.classList.remove('spoiler'); p.removeAttribute('aria-hidden'); btn.remove(); });
+  return el('div', {}, btn, p);
+}
+
+// ---------- Search ----------
+let lastSearch = { q: '', page: 1 };
+
+function viewSearch(q, page) {
+  setTitle('Search');
+  q = (q || '').trim();
+  page = Math.max(1, parseInt(page, 10) || 1);
+  const input = el('input', { type: 'search', name: 'q', placeholder: 'Title, author or ISBN', 'aria-label': 'Search books', autocomplete: 'off', enterkeyhint: 'search', minlength: '2', maxlength: '200' });
+  input.value = q;
+  const form = el('form', { class: 'searchbar', role: 'search', on: { submit(ev) {
+    ev.preventDefault();
+    const v = input.value.trim();
+    if (v.length < 2) { toast('Type at least two letters.', true); return; }
+    location.hash = `#/search?q=${encodeURIComponent(v)}`;
+  } } }, input, el('button', { class: 'btn primary', type: 'submit', text: 'Search' }));
+  const out = el('div', {});
+  mount(el('h1', { text: 'Find a book' }), form, out);
+  if (!q) { input.focus(); out.append(el('p', { class: 'empty', text: 'Search Open Library’s catalog of millions of books.' })); return; }
+  runSearch(q, page, out);
+}
+
+async function runSearch(q, page, out) {
+  lastSearch = { q, page };
+  out.replaceChildren(el('p', { class: 'loading', text: 'Searching…' }));
+  try {
+    const data = await api('GET', `/search?q=${encodeURIComponent(q)}&page=${page}`);
+    if (lastSearch.q !== q || lastSearch.page !== page) return; // A newer search replaced this one.
+    if (!data.results.length) { out.replaceChildren(el('p', { class: 'empty', text: `No books found for “${q}”.` })); return; }
+    const shown = (page - 1) * 20 + data.results.length;
+    out.replaceChildren(
+      el('p', { class: 'meta', text: `${data.total.toLocaleString()} result${data.total === 1 ? '' : 's'}` }),
+      el('ul', { class: 'list' }, data.results.map((b) => el('li', {}, resultCard(b)))),
+      el('div', { class: 'row more' },
+        page > 1 ? el('a', { class: 'btn', href: `#/search?q=${encodeURIComponent(q)}&page=${page - 1}`, text: 'Previous' }) : null,
+        data.total > shown && page < 50 ? el('a', { class: 'btn', href: `#/search?q=${encodeURIComponent(q)}&page=${page + 1}`, text: 'Next' }) : null));
+  } catch (e) {
+    out.replaceChildren(errorView(e, () => runSearch(q, page, out)));
+  }
+}
+
+function resultCard(b) {
+  const pick = el('select', { 'aria-label': `Shelf for ${b.title}` },
+    el('option', { value: '', text: b.my_shelf ? 'Remove from shelves' : 'Add to shelf…', selected: !b.my_shelf }),
+    SHELVES.map(([k, name]) => el('option', { value: k, text: name, selected: b.my_shelf === k })));
+  pick.addEventListener('change', async () => {
+    const v = pick.value;
+    pick.disabled = true;
+    try {
+      if (v) {
+        await api('POST', `/shelf/${b.work}`, { shelf: v });
+        toast(`Added to ${SHELF_NAME[v]}.`);
+      } else if (b.my_shelf) {
+        await api('DELETE', `/shelf/${b.work}`);
+        toast('Removed from your shelves.');
+      }
+      b.my_shelf = v || null;
+      pick.options[0].textContent = b.my_shelf ? 'Remove from shelves' : 'Add to shelf…';
+      refreshCounts();
+    } catch (e) {
+      toast(e.message, true);
+      pick.value = b.my_shelf || '';
+    } finally {
+      pick.disabled = false;
+    }
+  });
+  return el('article', { class: 'card' },
+    el('a', { href: bookLink(b), 'aria-hidden': 'true', tabindex: '-1' }, cover(b)),
+    el('div', {},
+      el('h3', {}, el('a', { href: bookLink(b), text: b.title })),
+      el('p', { class: 'by', text: authors(b) + (b.year ? ` · ${b.year}` : '') }),
+      el('div', { class: 'row' }, pick)));
+}
+
+async function refreshCounts() {
+  try { state.me = await api('GET', '/me'); } catch { /* keep old counts */ }
+}
+
+// ---------- Book page ----------
+async function viewBook(work) {
+  setTitle('Book');
+  mount(el('p', { class: 'loading', text: 'Loading the book…' }));
+  let data;
+  try {
+    data = await api('GET', `/books/${work}`);
+  } catch (e) {
+    if (e.status === 404 && !state.me) {
+      mount(el('p', { class: 'empty' }, 'No one on Folio has shelved this book yet. ', el('a', { href: loginUrl(), text: 'Sign in' }), ' to add it.'));
+    } else {
+      mount(errorView(e, () => viewBook(work)));
+    }
+    return;
+  }
+  const b = data.book;
+  setTitle(b.title);
+  const s = data.stats;
+  const head = el('section', { class: 'book' },
+    cover(b, true),
+    el('div', {},
+      el('h1', { text: b.title }),
+      el('p', { class: 'by', text: authors(b) + (b.year ? ` · first published ${b.year}` : '') }),
+      el('p', { class: 'stats' },
+        s.ratings ? el('span', { class: 'stars', 'aria-label': `Average ${s.average} out of 5`, text: stars(Math.round(s.average * 2)) }) : null,
+        s.ratings ? ` ${s.average.toFixed(2)} from ${s.ratings} rating${s.ratings === 1 ? '' : 's'} · ` : 'No ratings yet · ',
+        `${s.readers} reader${s.readers === 1 ? '' : 's'} on Folio`),
+      el('p', {}, el('a', { href: `https://openlibrary.org/works/${b.work}`, target: '_blank', rel: 'noopener noreferrer', text: 'See on Open Library' }))));
+
+  const editor = state.me
+    ? entryEditor(b, data.mine)
+    : el('div', { class: 'panel' }, el('a', { class: 'btn primary', href: loginUrl(), text: 'Sign in to shelve this book' }));
+
+  const reviews = el('section', {}, el('h2', { text: 'Reviews' }),
+    data.reviews.length
+      ? data.reviews.map((r) => el('article', { class: 'review' },
+        el('div', { class: 'row' },
+          el('a', { href: `#/u/${r.handle}`, text: `@${r.handle}` }),
+          r.rating ? el('span', { class: 'stars', 'aria-label': starsLabel(r.rating), text: stars(r.rating) }) : null,
+          el('span', { class: 'meta', text: SHELF_NAME[r.shelf] })),
+        r.spoiler ? spoilerText(r.review, '') : el('p', { text: r.review })))
+      : el('p', { class: 'empty', text: 'No public reviews yet.' }));
+  mount(head, editor, reviews);
+}
+
+function entryEditor(book, mine) {
+  const cur = mine || { shelf: '', rating: null, review: '', spoiler: false, started_on: null, finished_on: null };
+  const radios = SHELVES.map(([k, name]) => {
+    const input = el('input', { type: 'radio', name: 'shelf', value: k, checked: cur.shelf === k });
+    return el('label', {}, input, el('span', { text: name }));
+  });
+  const shelfSet = el('fieldset', { class: 'shelfpick' }, el('legend', { text: 'Shelf' }), radios);
+
+  const rating = el('input', { type: 'range', min: '0', max: '10', step: '1', id: 'f-rating', 'aria-describedby': 'f-rating-out' });
+  rating.value = String(cur.rating || 0);
+  const out = el('output', { id: 'f-rating-out', for: 'f-rating' });
+  const showRating = () => {
+    const v = +rating.value;
+    out.textContent = v ? `${stars(v)} ${v / 2}` : 'Not rated';
+    rating.setAttribute('aria-valuetext', starsLabel(v));
+  };
+  rating.addEventListener('input', showRating);
+  showRating();
+
+  const review = el('textarea', { id: 'f-review', maxlength: String(REVIEW_MAX), placeholder: 'What did you think? (optional)' });
+  review.value = cur.review || '';
+  const counter = el('span', { class: 'counter' });
+  const count = () => {
+    const n = review.value.length;
+    counter.textContent = `${n} / ${REVIEW_MAX}`;
+    counter.classList.toggle('over', n > REVIEW_MAX);
+  };
+  review.addEventListener('input', count);
+  count();
+
+  const spoiler = el('input', { type: 'checkbox', id: 'f-spoiler', checked: !!cur.spoiler });
+  const started = el('input', { type: 'date', id: 'f-started' });
+  started.value = cur.started_on || '';
+  const finished = el('input', { type: 'date', id: 'f-finished' });
+  finished.value = cur.finished_on || '';
+
+  const save = el('button', { class: 'btn primary', type: 'submit', text: mine ? 'Save changes' : 'Add to shelf' });
+  const remove = mine ? el('button', { class: 'btn danger', type: 'button', text: 'Remove from shelves' }) : null;
+  const msg = el('p', { class: 'err', role: 'alert' });
+
+  const form = el('form', { class: 'panel', 'aria-label': 'Your shelf entry' },
+    el('h2', { text: mine ? 'On your shelves' : 'Add to your shelves' }),
+    shelfSet,
+    el('div', { class: 'field' }, el('label', { for: 'f-rating', text: 'Your rating (half stars)' }), el('div', { class: 'rate' }, rating, out)),
+    el('div', { class: 'field' }, el('label', { for: 'f-review' }, 'Short review ', counter), review),
+    el('div', { class: 'field' }, el('label', { class: 'check' }, spoiler, 'Contains spoilers')),
+    el('div', { class: 'field dates' },
+      el('div', {}, el('label', { for: 'f-started', text: 'Started' }), started),
+      el('div', {}, el('label', { for: 'f-finished', text: 'Finished' }), finished)),
+    msg,
+    el('div', { class: 'row' }, save, remove));
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const picked = form.querySelector('input[name=shelf]:checked');
+    if (!picked) { msg.textContent = 'Pick a shelf first.'; return; }
+    msg.textContent = '';
+    save.disabled = true;
+    try {
+      await api('POST', `/shelf/${book.work}`, {
+        shelf: picked.value,
+        rating: +rating.value || null,
+        review: review.value.trim() || null,
+        spoiler: spoiler.checked,
+        started_on: started.value || null,
+        finished_on: finished.value || null,
+      });
+      toast('Saved.');
+      await refreshCounts();
+      viewBook(book.work);
+    } catch (e) {
+      msg.textContent = e.message;
+      save.disabled = false;
+    }
+  });
+  if (remove) {
+    remove.addEventListener('click', async () => {
+      remove.disabled = true;
+      try {
+        await api('DELETE', `/shelf/${book.work}`);
+        toast('Removed from your shelves.');
+        await refreshCounts();
+        viewBook(book.work);
+      } catch (e) {
+        msg.textContent = e.message;
+        remove.disabled = false;
+      }
+    });
+  }
+  return form;
+}
+
+// ---------- Public profile ----------
+async function viewProfile(handle) {
+  setTitle(`@${handle}`);
+  mount(el('p', { class: 'loading', text: 'Loading…' }));
+  try {
+    const p = await api('GET', `/users/${encodeURIComponent(handle)}`);
+    const own = state.me && state.me.handle === p.handle;
+    const groups = SHELVES.map(([k, name]) => {
+      const items = p.entries.filter((e) => e.shelf === k);
+      return items.length ? el('section', {}, el('h2', { text: `${name} (${items.length})` }),
+        el('ul', { class: 'list' }, items.map((e) => el('li', {}, entryCard(e))))) : null;
+    });
+    mount(
+      el('h1', { text: `@${p.handle}` }),
+      own && !p.public ? el('p', { class: 'panel' }, 'Only you can see this page. ', el('a', { href: '#/settings', text: 'Make it public' }), ' to share it.') : null,
+      el('p', { class: 'meta', text: SHELVES.map(([k, name]) => `${p.counts[k]} ${name.toLowerCase()}`).join(' · ') }),
+      p.entries.length ? groups : el('p', { class: 'empty', text: 'No books shelved yet.' }));
+  } catch (e) {
+    mount(e.status === 404 ? el('p', { class: 'empty', text: 'There’s no public profile with that handle.' }) : errorView(e, () => viewProfile(handle)));
+  }
+}
+
+// ---------- Settings ----------
+function viewSettings() {
+  setTitle('Profile');
+  const me = state.me;
+  const handle = el('input', { type: 'text', id: 'f-handle', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: '30', pattern: '[A-Za-z0-9_]{3,30}', placeholder: 'e.g. connor_reads' });
+  handle.value = me.handle || '';
+  const pub = el('input', { type: 'checkbox', id: 'f-public', checked: !!me.public });
+  const msg = el('p', { class: 'err', role: 'alert' });
+  const save = el('button', { class: 'btn primary', type: 'submit', text: 'Save' });
+  const link = el('p', {});
+  const showLink = () => link.replaceChildren(state.me.handle
+    ? el('a', { href: `#/u/${state.me.handle}`, text: state.me.public ? 'View your public profile' : 'Preview your profile' })
+    : '');
+  showLink();
+
+  const form = el('form', { class: 'panel' },
+    el('h1', { text: 'Your profile' }),
+    el('p', { class: 'meta', text: `Signed in as ${me.display_name}. Your name and email are never shown on Folio.` }),
+    el('div', { class: 'field' }, el('label', { for: 'f-handle', text: 'Handle (3 to 30 letters, numbers or underscores)' }), handle),
+    el('div', { class: 'field' }, el('label', { class: 'check' }, pub, 'Public profile: anyone can see your shelves, ratings and reviews (not your reading dates)')),
+    el('p', { class: 'meta', text: 'Private profiles still count toward a book’s average rating, without your name.' }),
+    msg,
+    el('div', { class: 'row' }, save),
+    link,
+    el('h2', { text: 'Your data' }),
+    el('p', { class: 'meta', text: 'Download every book on your shelves, with ratings, reviews and dates.' }));
+  const exportBtn = el('button', { class: 'btn', type: 'button', text: 'Export CSV' });
+  exportBtn.addEventListener('click', () => downloadCsv(exportBtn));
+  form.append(exportBtn);
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    msg.textContent = '';
+    save.disabled = true;
+    try {
+      const body = { handle: handle.value.trim() };
+      if (body.handle || !pub.checked) body.public = pub.checked;
+      state.me = await api('POST', '/me', body);
+      handle.value = state.me.handle || '';
+      pub.checked = state.me.public;
+      showLink();
+      toast('Profile saved.');
+    } catch (e) {
+      msg.textContent = e.message;
+    } finally {
+      save.disabled = false;
+    }
+  });
+  mount(form);
+}
+// Router and start-up. Routes live in the hash so the static page needs no server rewrites:
+//   #/  #/shelf/<shelf>  #/search?q=&page=  #/book/<OL…W>  #/u/<handle>  #/settings
+
+function parseRoute() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [path, query] = h.split('?');
+  const qs = new URLSearchParams(query || '');
+  const parts = path.split('/').filter(Boolean).map((p) => { try { return decodeURIComponent(p); } catch { return p; } });
+  const [name = '', arg = ''] = parts;
+  if (name === 'book' && /^OL[1-9]\d{0,11}W$/.test(arg)) return { name: 'book', arg };
+  if (name === 'u' && /^[A-Za-z0-9_]{3,30}$/.test(arg)) return { name: 'profile', arg: arg.toLowerCase() };
+  if (name === 'shelf') return { name: 'shelf', arg };
+  if (name === 'search') return { name: 'search', arg: qs.get('q') || '', page: qs.get('page') };
+  if (name === 'settings') return { name: 'settings' };
+  return { name: 'home' };
+}
+
+function route() {
+  const r = parseRoute();
+  state.route = r;
+  renderNav();
+  // Public pages work signed out; everything else needs an account.
+  if (r.name === 'book') return viewBook(r.arg);
+  if (r.name === 'profile') return viewProfile(r.arg);
+  if (!state.me) return viewLanding();
+  if (r.name === 'search') return viewSearch(r.arg, r.page);
+  if (r.name === 'settings') return viewSettings();
+  if (r.name === 'shelf') return viewShelf(r.arg);
+  return viewShelf(state.me.counts && state.me.counts.reading ? 'reading' : (state.me.counts && state.me.counts.want ? 'want' : 'reading'));
+}
+
+window.addEventListener('hashchange', () => {
+  route();
+  $main().focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+});
+
+(async function start() {
+  if (await fetchNonce()) {
+    try {
+      state.me = await api('GET', '/me');
+    } catch (e) {
+      state.me = null;
+      if (e.status !== 401) toast(e.message, true);
+    }
+  }
+  route();
+})();
+})();
+</script>
+</body>
+</html>
