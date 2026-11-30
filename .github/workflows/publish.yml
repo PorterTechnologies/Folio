@@ -79,12 +79,6 @@ jobs:
       - name: Browser tests (sign-in, shelves, profile, CSP)
         run: pytest -q
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-          retention-days: 7
-
   publish:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -98,10 +92,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist/
+      # build.py is deterministic (stdlib only), so rebuilding the tested
+      # commit here gives the same dist/ without an Actions artifact.
+      - name: Build
+        run: python3 build.py
 
       - name: Publish dist/site to the site branch and dist/plugin to the plugin branch
         run: |
