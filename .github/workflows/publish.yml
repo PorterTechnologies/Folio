@@ -76,8 +76,18 @@ jobs:
           tests/php/setup-wp.sh "$PWD/.wp-test-mysql"
           FOLIO_WP_DIR="$PWD/.wp-test-mysql" vendor/bin/phpunit -c tests/php/phpunit.xml
 
-      - name: Browser tests (sign-in, shelves, profile, CSP)
-        run: pytest -q
+      - name: Browser tests (sign-in, shelves, profile, CSP, theme)
+        run: SHOTS_DIR=shots pytest -q
+
+      - name: Save light and dark screenshots
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/
+          if-no-files-found: ignore
+          retention-days: 3
 
   publish:
     needs: test
