@@ -1,0 +1,14 @@
+{
+  "name": "portertech/folio",
+  "description": "Folio: reading shelves, ratings and reviews as a WordPress plugin with a static front end.",
+  "license": "AGPL-3.0-or-later",
+  "require-dev": {
+    "phpunit/phpunit": "^11.5"
+  },
+  "scripts": {
+    "test": "phpunit -c tests/php/phpunit.xml"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

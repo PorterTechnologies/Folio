@@ -1,0 +1,11 @@
+dist/
+vendor/
+.wp-test/
+.wp-test-mysql/
+.wp-test-cache/
+.wp-test-server.log
+__pycache__/
+.pytest_cache/
+*.pyc
+.phpunit.result.cache
+.phpunit.cache/

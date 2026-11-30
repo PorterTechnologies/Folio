@@ -1,0 +1,132 @@
+# Test, then publish the two deployables to their own branches:
+#   site    dist/site/   -> WordPress.com GitHub Deployments copies it to /vibecoded/Folio
+#   plugin  dist/plugin/ -> WordPress.com GitHub Deployments copies it to wp-content/plugins/folio
+# A change that fails any test never reaches either branch.
+name: Test and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: folio_test
+          MYSQL_USER: folio
+          MYSQL_PASSWORD: folio
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli, pdo_sqlite, sqlite3, mbstring, intl
+          tools: composer
+          coverage: none
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Cache test WordPress
+        uses: actions/cache@v4
+        with:
+          path: .wp-test-cache
+          key: wp-${{ hashFiles('tests/php/setup-wp.sh') }}
+
+      - name: Build
+        run: python build.py
+
+      - name: Lint PHP
+        run: find plugin -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Install test tools
+        run: |
+          composer install --no-interaction --no-progress
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Plugin tests (WordPress on SQLite)
+        run: |
+          tests/php/setup-wp.sh
+          vendor/bin/phpunit -c tests/php/phpunit.xml
+
+      - name: Plugin tests (WordPress on MySQL 8.4)
+        env:
+          FOLIO_DB: mysql
+          FOLIO_MYSQL_HOST: 127.0.0.1:3306
+        run: |
+          tests/php/setup-wp.sh "$PWD/.wp-test-mysql"
+          FOLIO_WP_DIR="$PWD/.wp-test-mysql" vendor/bin/phpunit -c tests/php/phpunit.xml
+
+      - name: Browser tests (sign-in, shelves, profile, CSP)
+        run: pytest -q
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish dist/site to the site branch and dist/plugin to the plugin branch
+        run: |
+          set -euo pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          publish() {
+            local src="$1" branch="$2" dir="$RUNNER_TEMP/$2"
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+              git fetch --depth=1 origin "$branch"
+              git worktree add --detach "$dir" FETCH_HEAD
+            else
+              git worktree add --detach "$dir"
+              git -C "$dir" checkout --orphan "$branch"
+              git -C "$dir" rm -rfq .
+            fi
+            find "$dir" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            cp -a "$src/." "$dir/"
+            git -C "$dir" add -A
+            if git -C "$dir" diff --cached --quiet; then
+              echo "$branch unchanged; nothing to publish."
+              return 0
+            fi
+            git -C "$dir" commit -q -m "Publish ${GITHUB_SHA::7} from main"
+            git -C "$dir" push origin "HEAD:refs/heads/$branch"
+          }
+          publish dist/site site
+          publish dist/plugin plugin
